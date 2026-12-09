@@ -1,0 +1,6 @@
+{
+  "name": "MARIA",
+  "description": "Multimodal AI Research Agent & Autonomous Model Scout PWA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

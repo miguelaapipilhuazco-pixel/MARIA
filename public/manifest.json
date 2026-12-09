@@ -1,0 +1,17 @@
+{
+  "name": "MARIA",
+  "short_name": "MARIA",
+  "description": "Multimodal AI Research Agent & Autonomous Model Scout PWA.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#030509",
+  "theme_color": "#ffd700",
+  "icons": [
+    {
+      "src": "/assets/aistudio/Emblema_de_ave_marr_n_estilizada_7c0535e0.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
