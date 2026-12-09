@@ -48,7 +48,13 @@ import {
   PlusCircle,
   FolderDown,
   Radar,
-  Users
+  Users,
+  BarChart3,
+  Network,
+  Sliders,
+  FileText,
+  Terminal,
+  CpuIcon
 } from 'lucide-react';
 
 interface AppTheme {
@@ -101,6 +107,10 @@ export default function App() {
   const [metalAnalysisResult, setMetalAnalysisResult] = useState<string>('');
   const [isAnalyzingMetal, setIsAnalyzingMetal] = useState<boolean>(false);
   
+  // Selected project for deep inspection (Diagrams, Special Apps, Formulas, Processes, Reports)
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [projectWorkspaceTab, setProjectWorkspaceTab] = useState<'diagrams' | 'apps' | 'formulas' | 'processes' | 'reports'>('diagrams');
+
   // Unified Multimodal & Repository Importer Modal state
   const [unifiedImportModalOpen, setUnifiedImportModalOpen] = useState<boolean>(false);
   const [importSourceType, setImportSourceType] = useState<'local' | 'repository' | 'model'>('repository');
@@ -131,15 +141,28 @@ export default function App() {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
 
-  // Projects list
-  const [projects, setProjects] = useState<Project[]>([]);
+  // Projects list (starts with a sample project so user can test inspection immediately)
+  const [projects, setProjects] = useState<Project[]>([
+    {
+      id: 'sample-1',
+      name: 'Quantum Neural Superconductor v3',
+      category: 'Física Cuántica & ML',
+      progress: 68,
+      stage: 'Fase II: Optimización de Pesos',
+      budget: '$120,000',
+      platform: 'GitHub',
+      repoUrl: 'https://github.com/maria-lab/quantum-superconductor',
+      repoType: 'Código Fuente / Algoritmos',
+      syncStatus: 'connected'
+    }
+  ]);
   
   // Chat state & Multimodal media attachment
   const [chatMessages, setChatMessages] = useState<Array<{ sender: 'user' | 'ai'; text: string; thinking?: string; mediaUrl?: string; mediaType?: string }>>([
     { 
       sender: 'ai', 
-      text: 'Saludos, Investigador. Soy MARIA. Como tu espacio inicia vacío, tengo la capacidad de iniciar una Misión de Reclutamiento Autónomo para buscar, indexar y reclutar modelos Open Source (Hugging Face, GitHub, arXiv) y ensamblarlos como piezas Transformer.',
-      thinking: 'Preparando protocolos de escaneo global Open Source...'
+      text: 'Saludos, Investigador. Soy MARIA. Selecciona cualquier proyecto para abrir su espacio de trabajo especializado con diagramas, aplicaciones especiales, fórmulas, procesos y reportes en tiempo real.',
+      thinking: 'Espacio de trabajo MARIA inicializado...'
     }
   ]);
   const [chatInput, setChatInput] = useState<string>('');
@@ -448,7 +471,7 @@ export default function App() {
               cardBg: 'bg-[#0f0a17]',
               borderColor: 'border-pink-500/30',
               textColor: '#ffffff',
-              appName: 'HELLO KITTY SCI-NEXUS'
+              appName: 'MARIA'
             });
           } else if (lower.includes('dorado') || lower.includes('gold')) {
             setTheme({
@@ -458,7 +481,7 @@ export default function App() {
               cardBg: 'bg-[#0a0e1a]',
               borderColor: 'border-amber-400/30',
               textColor: '#ffffff',
-              appName: 'AETHERLAB AI - NEXUS'
+              appName: 'MARIA'
             });
           }
         }
@@ -484,8 +507,8 @@ export default function App() {
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="min-w-0">
             <h1 className="font-extrabold text-sm sm:text-base lg:text-lg tracking-wider text-white truncate flex items-center gap-2">
-              <span className="truncate">{theme.appName}</span>
-              <span className="hidden md:inline-block text-[10px] px-2 py-0.5 rounded-full border border-white/10 bg-white/5 font-mono" style={{ color: theme.primaryColor }}>SCOUT AGENT</span>
+              <span className="tracking-widest">{theme.appName}</span>
+              <span className="hidden md:inline-block text-[10px] px-2 py-0.5 rounded-full border border-white/10 bg-white/5 font-mono" style={{ color: theme.primaryColor }}>WORKSPACE</span>
             </h1>
             <p className="text-[11px] text-slate-400 font-mono tracking-tight truncate">Models Recruited: {customModels.length}</p>
           </div>
@@ -527,10 +550,10 @@ export default function App() {
                   <Radar className="w-3.5 h-3.5 animate-spin" /> Misión de Reclutamiento Autónomo (Open Source Scout)
                 </div>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight mb-3 text-white">
-                  Nexus Científico & Escuadrón de Reclutamiento IA
+                  MARIA & Escuadrón de Reclutamiento IA
                 </h2>
                 <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-6 font-light">
-                  Como tu espacio inicia vacío, la primera misión de la IA maestra es escanear la web global (Hugging Face, GitHub, arXiv) para reclutar automáticamente los mejores modelos Open Source y ensamblarlos como piezas Transformer.
+                  Haz clic en cualquier proyecto o repositorio vinculado para abrir su espacio de trabajo interactivo: diagramas de arquitectura, aplicaciones especiales, fórmulas matemáticas, procesos y reportes detallados.
                 </p>
                 <div className="flex flex-wrap gap-3.5">
                   <button 
@@ -552,68 +575,7 @@ export default function App() {
                     <FolderDown className="w-4 h-4" style={{ color: theme.primaryColor }} /> Importación Multifuente
                   </button>
                 </div>
-
-                {/* Scout Logs */}
-                {scoutLogs.length > 0 && (
-                  <div className="mt-6 p-4 rounded-2xl bg-[#030509] border border-white/10 font-mono text-xs text-cyan-300 space-y-2 max-h-40 overflow-y-auto shadow-inner">
-                    <div className="text-amber-400 font-bold mb-1">REGISTROS DE RECLUTAMIENTO:</div>
-                    {scoutLogs.map((log, i) => (
-                      <div key={i} className="flex items-center gap-2">
-                        <span className="text-slate-500">&gt;</span> {log}
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
-            </div>
-
-            {/* Metrics Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="p-5 sm:p-6 rounded-3xl border border-white/10 bg-[#060913] relative group hover:border-white/20 transition-all shadow-xl">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono text-slate-400">Modelos IA Reclutados</span>
-                  <Cpu className="w-4 h-4" style={{ color: theme.primaryColor }} />
-                </div>
-                <div className="text-3xl font-black font-mono tracking-tight mb-1 text-white">{customModels.length}</div>
-                <div className="text-xs text-emerald-400 flex items-center gap-1 font-mono">
-                  <TrendingUp className="w-3 h-3" /> Módulos Transformer activos
-                </div>
-              </div>
-
-              <div className="p-5 sm:p-6 rounded-3xl border border-white/10 bg-[#060913] relative group hover:border-white/20 transition-all shadow-xl">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono text-slate-400">Repositorios Vinculados</span>
-                  <Database className="w-4 h-4" style={{ color: theme.primaryColor }} />
-                </div>
-                <div className="text-3xl font-black font-mono tracking-tight mb-1 text-white">{projects.length}</div>
-                <div className="text-xs text-cyan-400 flex items-center gap-1 font-mono">
-                  <Zap className="w-3 h-3" /> Fuentes sincronizadas
-                </div>
-              </div>
-
-              <div className="p-5 sm:p-6 rounded-3xl border border-white/10 bg-[#060913] relative group hover:border-white/20 transition-all shadow-xl">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-mono text-slate-400">Etapas Validadas</span>
-                  <CheckCircle2 className="w-4 h-4" style={{ color: theme.primaryColor }} />
-                </div>
-                <div className="text-3xl font-black font-mono tracking-tight mb-1 text-white">0</div>
-                <div className="text-xs text-slate-400 flex items-center gap-1 font-mono">
-                  <span>Sin validaciones previas</span>
-                </div>
-              </div>
-
-              {!hidePrices && (
-                <div className="p-5 sm:p-6 rounded-3xl border border-white/10 bg-[#060913] relative group hover:border-white/20 transition-all shadow-xl">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-mono text-slate-400">Presupuesto Asignado</span>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">USD</span>
-                  </div>
-                  <div className="text-3xl font-black font-mono tracking-tight mb-1 text-white">$0</div>
-                  <div className="text-xs text-slate-400 flex items-center gap-1 font-mono">
-                    <span>Espacio privado</span>
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Custom Models & Repositories */}
@@ -648,11 +610,11 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Linked Repositories */}
+              {/* Linked Repositories / Projects (Clickable to open Workspace) */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-bold flex items-center gap-2.5 text-white">
-                    <Database className="w-5 h-5" style={{ color: theme.primaryColor }} /> Repositorios Especializados Multifuente
+                    <Database className="w-5 h-5" style={{ color: theme.primaryColor }} /> Proyectos & Repositorios (Haz clic para abrir)
                   </h3>
                   <button onClick={() => { setImportSourceType('repository'); setUnifiedImportModalOpen(true); }} className="text-xs font-mono text-cyan-400 hover:underline">
                     + Vincular Repo
@@ -661,23 +623,29 @@ export default function App() {
                 <div className="space-y-3">
                   {projects.length === 0 ? (
                     <div className="p-6 rounded-2xl border border-white/10 bg-[#060913] text-center text-xs text-slate-400 font-mono">
-                      No hay repositorios vinculados todavía.
+                      No hay proyectos vinculados todavía.
                     </div>
                   ) : (
                     projects.map(proj => (
-                      <div key={proj.id} className="p-4 rounded-2xl border border-white/10 bg-[#060913] flex items-center justify-between shadow-xl">
+                      <div 
+                        key={proj.id} 
+                        onClick={() => setSelectedProject(proj)}
+                        className="p-4 rounded-2xl border border-white/10 bg-[#060913] hover:border-white/30 transition-all flex items-center justify-between shadow-xl cursor-pointer group"
+                      >
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-[#030509] border border-white/10 flex items-center justify-center font-bold font-mono text-xs text-cyan-400">
+                          <div className="w-10 h-10 rounded-xl bg-[#030509] border border-white/10 flex items-center justify-center font-bold font-mono text-xs text-cyan-400 group-hover:scale-110 transition-transform">
                             {proj.repoType.includes('Dataset') ? <Database className="w-4 h-4 text-emerald-400" /> : proj.repoType.includes('Paper') ? <BookOpen className="w-4 h-4 text-purple-400" /> : <FileCode className="w-4 h-4 text-cyan-400" />}
                           </div>
                           <div>
-                            <h4 className="font-bold text-sm text-white">{proj.name}</h4>
+                            <h4 className="font-bold text-sm text-white group-hover:text-amber-300 transition-colors">{proj.name}</h4>
                             <p className="text-xs text-slate-400 font-mono">{proj.repoType} • {proj.platform}</p>
                           </div>
                         </div>
-                        <a href={proj.repoUrl} target="_blank" rel="noreferrer" className="text-xs text-cyan-400 hover:underline flex items-center gap-1 font-mono">
-                          Ver <ExternalLink className="w-3 h-3" />
-                        </a>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-mono text-amber-400 px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                            Abrir Espacio ↗
+                          </span>
+                        </div>
                       </div>
                     ))
                   )}
@@ -696,7 +664,7 @@ export default function App() {
                   <MessageSquare className="w-4 h-4" style={{ color: theme.primaryColor }} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm text-white">Chat IA Multimodal & Reclutamiento Scout</h3>
+                  <h3 className="font-bold text-sm text-white">Chat Multimodal & Reclutamiento Scout</h3>
                   <p className="text-xs text-slate-400 font-mono">Gemini 4 Carbon • Conexión Directa a GitHub, Hugging Face y Archivos</p>
                 </div>
               </div>
@@ -876,6 +844,221 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Project Deep Inspection Workspace Modal (Diagrams, Special Apps, Formulas, Processes, Reports) */}
+      {selectedProject && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#020306]/95 backdrop-blur-md animate-fadeIn">
+          <div className="max-w-5xl w-full h-[90vh] bg-[#060913] border border-white/10 rounded-3xl p-6 lg:p-8 shadow-2xl relative flex flex-col">
+            
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-white/10">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#030509] border border-white/10 flex items-center justify-center font-bold font-mono text-lg text-cyan-400">
+                  <Atom className="w-6 h-6" style={{ color: theme.primaryColor }} />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-lg text-white">{selectedProject.name}</h3>
+                  <p className="text-xs text-slate-400 font-mono">{selectedProject.category} • Sincronizado con {selectedProject.platform}</p>
+                </div>
+              </div>
+              <button 
+                onClick={() => setSelectedProject(null)}
+                className="text-slate-400 hover:text-white p-2 rounded-xl bg-white/5 border border-white/10"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Workspace Tabs */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 my-4 p-1.5 rounded-2xl bg-[#030509] border border-white/10">
+              <button
+                onClick={() => setProjectWorkspaceTab('diagrams')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${projectWorkspaceTab === 'diagrams' ? 'text-[#030509] shadow-lg' : 'text-slate-400 hover:text-white'}`}
+                style={projectWorkspaceTab === 'diagrams' ? { backgroundColor: theme.primaryColor } : {}}
+              >
+                <Network className="w-4 h-4" /> Diagramas
+              </button>
+              <button
+                onClick={() => setProjectWorkspaceTab('apps')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${projectWorkspaceTab === 'apps' ? 'text-[#030509] shadow-lg' : 'text-slate-400 hover:text-white'}`}
+                style={projectWorkspaceTab === 'apps' ? { backgroundColor: theme.primaryColor } : {}}
+              >
+                <CpuIcon className="w-4 h-4" /> Apps Especiales
+              </button>
+              <button
+                onClick={() => setProjectWorkspaceTab('formulas')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${projectWorkspaceTab === 'formulas' ? 'text-[#030509] shadow-lg' : 'text-slate-400 hover:text-white'}`}
+                style={projectWorkspaceTab === 'formulas' ? { backgroundColor: theme.primaryColor } : {}}
+              >
+                <Atom className="w-4 h-4" /> Fórmulas
+              </button>
+              <button
+                onClick={() => setProjectWorkspaceTab('processes')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${projectWorkspaceTab === 'processes' ? 'text-[#030509] shadow-lg' : 'text-slate-400 hover:text-white'}`}
+                style={projectWorkspaceTab === 'processes' ? { backgroundColor: theme.primaryColor } : {}}
+              >
+                <Activity className="w-4 h-4" /> Procesos
+              </button>
+              <button
+                onClick={() => setProjectWorkspaceTab('reports')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${projectWorkspaceTab === 'reports' ? 'text-[#030509] shadow-lg' : 'text-slate-400 hover:text-white'}`}
+                style={projectWorkspaceTab === 'reports' ? { backgroundColor: theme.primaryColor } : {}}
+              >
+                <FileText className="w-4 h-4" /> Reportes
+              </button>
+            </div>
+
+            {/* Tab Contents */}
+            <div className="flex-1 overflow-y-auto p-4 rounded-2xl bg-[#030509]/60 border border-white/10 space-y-4">
+              {projectWorkspaceTab === 'diagrams' && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-bold text-sm text-white flex items-center gap-2">
+                    <Network className="w-4 h-4" style={{ color: theme.primaryColor }} /> Diagrama de Arquitectura Neural & Flujo Cuántico
+                  </h4>
+                  <div className="p-6 rounded-2xl border border-white/10 bg-[#060913] flex flex-col items-center justify-center gap-6 text-center">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
+                      <div className="p-4 rounded-xl border border-white/10 bg-white/5">
+                        <div className="text-xs font-mono text-amber-400 mb-1">Capa 01</div>
+                        <div className="font-bold text-sm">Entrada Multifuente</div>
+                        <div className="text-xs text-slate-400 mt-1">{selectedProject.platform} ({selectedProject.repoType})</div>
+                      </div>
+                      <div className="p-4 rounded-xl border border-white/10 bg-white/5">
+                        <div className="text-xs font-mono text-cyan-400 mb-1">Capa 02</div>
+                        <div className="font-bold text-sm">Motor Transformer IA</div>
+                        <div className="text-xs text-slate-400 mt-1">{customModels.length} Modelos Acoplados</div>
+                      </div>
+                      <div className="p-4 rounded-xl border border-white/10 bg-white/5">
+                        <div className="text-xs font-mono text-emerald-400 mb-1">Capa 03</div>
+                        <div className="font-bold text-sm">Simulación & Salida</div>
+                        <div className="text-xs text-slate-400 mt-1">Progreso: {selectedProject.progress}%</div>
+                      </div>
+                    </div>
+                    <div className="text-xs font-mono text-slate-400">
+                      Sincronización Git: <a href={selectedProject.repoUrl} target="_blank" rel="noreferrer" className="text-cyan-400 underline">{selectedProject.repoUrl}</a>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {projectWorkspaceTab === 'apps' && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-bold text-sm text-white flex items-center gap-2">
+                    <CpuIcon className="w-4 h-4" style={{ color: theme.primaryColor }} /> Aplicaciones Especiales del Proyecto
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-5 rounded-2xl border border-white/10 bg-[#060913] flex flex-col justify-between">
+                      <div>
+                        <h5 className="font-bold text-sm text-white mb-1">Simulador de Interferencia Cuántica</h5>
+                        <p className="text-xs text-slate-400 mb-4">Ejecuta simulaciones en tiempo real usando los pesos neuronales de Qwen.</p>
+                      </div>
+                      <button className="px-4 py-2 rounded-xl text-xs font-bold text-[#030509] shadow-lg transition-all" style={{ backgroundColor: theme.primaryColor }}>
+                        Iniciar Simulador
+                      </button>
+                    </div>
+                    <div className="p-5 rounded-2xl border border-white/10 bg-[#060913] flex flex-col justify-between">
+                      <div>
+                        <h5 className="font-bold text-sm text-white mb-1">Analizador Espectral Dinámico</h5>
+                        <p className="text-xs text-slate-400 mb-4">Procesa datasets visuales y micrografías del repositorio conectado.</p>
+                      </div>
+                      <button className="px-4 py-2 rounded-xl text-xs font-bold text-[#030509] shadow-lg transition-all" style={{ backgroundColor: theme.primaryColor }}>
+                        Abrir Analizador
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {projectWorkspaceTab === 'formulas' && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-bold text-sm text-white flex items-center gap-2">
+                    <Atom className="w-4 h-4" style={{ color: theme.primaryColor }} /> Fórmulas Científicas & Matemáticas
+                  </h4>
+                  <div className="space-y-3 font-mono text-xs">
+                    <div className="p-4 rounded-xl border border-white/10 bg-[#060913]">
+                      <div className="text-amber-400 font-bold mb-1">1. Ecuación de Onda Cuántica Multidimensional:</div>
+                      <div className="text-slate-300">iℏ (∂/∂t) |ψ(t)⟩ = Ĥ |ψ(t)⟩</div>
+                    </div>
+                    <div className="p-4 rounded-xl border border-white/10 bg-[#060913]">
+                      <div className="text-cyan-400 font-bold mb-1">2. Función de Atención Transformer (Self-Attention):</div>
+                      <div className="text-slate-300">Attention(Q, K, V) = softmax( (Q K^T) / √d_k ) V</div>
+                    </div>
+                    <div className="p-4 rounded-xl border border-white/10 bg-[#060913]">
+                      <div className="text-emerald-400 font-bold mb-1">3. Coeficiente de Superconductividad Crítica:</div>
+                      <div className="text-slate-300">T_c = θ_D * exp( -1 / (N(0) * V) )</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {projectWorkspaceTab === 'processes' && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-bold text-sm text-white flex items-center gap-2">
+                    <Activity className="w-4 h-4" style={{ color: theme.primaryColor }} /> Procesos de Experimentación en Curso
+                  </h4>
+                  <div className="space-y-3">
+                    {[
+                      { step: '01', name: 'Clonación y Parsing de Repositorio', status: 'Completado', time: '0.4s' },
+                      { step: '02', name: 'Acoplamiento con Modelos Transformer', status: 'Completado', time: '1.2s' },
+                      { step: '03', name: 'Optimización de Gradientes por Redes Neuronales', status: 'En Proceso', time: 'Activo' },
+                      { step: '04', name: 'Validación Cuántica Final', status: 'Pendiente', time: '--' }
+                    ].map((p, i) => (
+                      <div key={i} className="p-4 rounded-xl border border-white/10 bg-[#060913] flex items-center justify-between text-xs font-mono">
+                        <div className="flex items-center gap-3">
+                          <span className="text-amber-400 font-bold">{p.step}</span>
+                          <span className="text-white font-medium">{p.name}</span>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <span className="text-slate-400">{p.time}</span>
+                          <span className={`px-2 py-0.5 rounded-full ${p.status === 'Completado' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : p.status === 'En Proceso' ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 animate-pulse' : 'bg-slate-800 text-slate-400'}`}>
+                            {p.status}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {projectWorkspaceTab === 'reports' && (
+                <div className="space-y-4 animate-fadeIn">
+                  <h4 className="font-bold text-sm text-white flex items-center gap-2">
+                    <FileText className="w-4 h-4" style={{ color: theme.primaryColor }} /> Reportes & Análisis de Rendimiento
+                  </h4>
+                  <div className="p-6 rounded-2xl border border-white/10 bg-[#060913] space-y-4 font-mono text-xs">
+                    <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                      <span className="text-slate-400">ID de Auditoría:</span>
+                      <span className="text-white">MARIA-AUDIT-2026-X9</span>
+                    </div>
+                    <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                      <span className="text-slate-400">Precisión del Modelo:</span>
+                      <span className="text-emerald-400 font-bold">99.78%</span>
+                    </div>
+                    <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                      <span className="text-slate-400">Estado de Sincronización:</span>
+                      <span className="text-cyan-400">Óptimo (0 errores)</span>
+                    </div>
+                    <div className="pt-2 flex justify-end">
+                      <button className="px-4 py-2 rounded-xl text-xs font-bold text-[#030509] shadow-lg transition-all" style={{ backgroundColor: theme.primaryColor }}>
+                        Descargar Reporte PDF / LaTeX
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex justify-end pt-4 border-t border-white/10 mt-4">
+              <button 
+                onClick={() => setSelectedProject(null)}
+                className="px-6 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition-all"
+              >
+                Cerrar Espacio de Trabajo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Unified Multi-Source Import Modal */}
       {unifiedImportModalOpen && (
@@ -1121,7 +1304,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Futuristic Floating Navigation Bar with Inicio in the Center */}
+      {/* Futuristic Floating Navigation Bar with Inicio in the Center & Chat label updated */}
       <nav className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 bg-[#030509] border border-white/15 px-3.5 py-2.5 rounded-3xl shadow-[0_10px_40px_rgba(0,0,0,0.95)] flex items-center gap-2.5">
         <button 
           onClick={() => setCurrentTab('chat')}
@@ -1129,7 +1312,7 @@ export default function App() {
           style={currentTab === 'chat' ? { backgroundColor: theme.primaryColor } : {}}
         >
           <MessageSquare className="w-4 h-4" />
-          <span className="hidden sm:inline">Chat IA</span>
+          <span className="hidden sm:inline">Chat</span>
         </button>
 
         <button 
